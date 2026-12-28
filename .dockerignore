@@ -2,3 +2,15 @@
 .venv
 ui/.angular
 ui/node_modules
+
+# Secrets & runtime state (audit Pak Dhe)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+cookies.txt
+.metube
+*.log
+screenshot.gif
+metube.ai
