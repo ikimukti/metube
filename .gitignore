@@ -53,3 +53,15 @@ Thumbs.db
 
 __pycache__
 .venv
+
+# Secrets & runtime state (audit Pak Dhe)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+cookies.txt
+/cookies.txt
+.metube/
+*.log
+*.part
