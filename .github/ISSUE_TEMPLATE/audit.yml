@@ -1,0 +1,39 @@
+name: 🔍 Audit finding
+description: A finding from auditing this fork (identity, governance, security, dependencies, CI, docs)
+title: "[Audit]: "
+labels: ["documentation"]
+assignees: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For bugs in MeTube itself use the Bug Report form (or upstream);
+        this form is for audit findings about this repository/fork.
+  - type: textarea
+    id: finding
+    attributes:
+      label: Finding
+      description: What is wrong or missing, in one or two sentences
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence (required)
+      description: File paths and line numbers, command output, commit hashes, or links that let anyone re-check the finding. Mask any secret values — name the file/line and type only.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact
+      description: Who is affected and how
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: Concrete fix
+      description: The smallest change that resolves it, or the decision needed from the owner
+    validations:
+      required: true
