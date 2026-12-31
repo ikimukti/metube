@@ -1,0 +1,40 @@
+# CI for this fork (ikimukti/metube) on Woodpecker (ci.dijoki.in).
+# GitHub Actions is disabled on the fork; the upstream workflow files are kept
+# untouched for syncing. Commands follow AGENTS.md "Build & test commands".
+# No image build/push: this fork publishes no image (see FORK.md).
+when:
+  - event: [push, pull_request]
+    branch: master
+
+steps:
+  - name: frontend
+    # Same digest as Dockerfile (proven to cross-build; do not float the tag).
+    image: node:22-alpine@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+    environment:
+      CI: "true"
+    commands:
+      - cd ui
+      # Version from ui/package.json "packageManager".
+      - corepack enable && corepack prepare pnpm@12.6.0 --activate
+      - pnpm install --frozen-lockfile
+      - pnpm run lint
+      - pnpm run build
+      - pnpm exec ng test --watch=false
+
+  - name: backend
+    # Same tag as the Dockerfile runtime; pin to a digest once verified.
+    image: python:3.14-slim
+    commands:
+      # uv version is not pinned anywhere in this repo yet (same installer as
+      # the Dockerfile); pin it together with the runtime image.
+      - apt-get update && apt-get install -y --no-install-recommends curl ca-certificates
+      - curl -LsSf https://astral.sh/uv/install.sh | UV_INSTALL_DIR=/usr/local/bin sh
+      - uv sync --frozen --group dev
+      - uv run python -m compileall -q app
+      - uv run pytest app/tests/
+
+  - name: readme-size
+    image: python:3.14-slim
+    commands:
+      # Docker Hub description limit, same check as the upstream workflow.
+      - test "$(wc -c < README.md)" -lt 25000

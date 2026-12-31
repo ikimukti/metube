@@ -14,3 +14,10 @@ cookies.txt
 *.log
 screenshot.gif
 metube.ai
+
+# Test/build artifacts stay out of the image (audit Pak Dhe)
+app/tests
+**/__pycache__
+.pytest_cache
+ui/dist
+ui/coverage

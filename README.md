@@ -1,5 +1,7 @@
 # MeTube
 
+> **Fork:** this repository is `ikimukti/metube`, a fork of [alexta69/metube](https://github.com/alexta69/metube) kept for self-hosting and local auditing. It tracks upstream `master`; the quick start below pulls the **upstream** image, not an image built from this fork. See [FORK.md](https://github.com/ikimukti/metube/blob/master/FORK.md) for scope, sync procedure, and where bugs/security reports belong.
+
 ![Build Status](https://github.com/alexta69/metube/actions/workflows/main.yml/badge.svg)
 ![Docker Pulls](https://img.shields.io/docker/pulls/alexta69/metube.svg)
 
