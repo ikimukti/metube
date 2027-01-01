@@ -10,6 +10,6 @@ allowBuilds:
 # quiet the alerts. Drop each once `pnpm why` shows nothing older than it.
 overrides:
   # engine.io-client and socket.io-adapter pin ~8.21.0.
-  ws@<8.23.0: ^8.23.0
+  ws@<8.23.4: ^8.23.4
   # @angular-eslint pins @typescript-eslint 8.72, which wants minimatch 10.
   minimatch@<11.0.8: ^11.0.8
