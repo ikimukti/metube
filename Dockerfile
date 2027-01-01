@@ -18,7 +18,7 @@ FROM node:22-alpine@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a55
 
 WORKDIR /metube
 COPY ui ./
-RUN corepack enable && corepack prepare pnpm@12.6.0 --activate
+RUN corepack enable && corepack prepare pnpm@12.31.0 --activate
 RUN CI=true pnpm install --frozen-lockfile && pnpm run build
 
 
