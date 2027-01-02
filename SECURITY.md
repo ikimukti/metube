@@ -40,6 +40,19 @@ how ffmpeg accepts the URLs in a playlist, and MeTube cannot filter it. Network
 isolation is the backstop, as for the rest of this protection: run MeTube where
 it cannot reach services that trust anything able to connect to them.
 
+**SSRF guard bypasses to know about.** The connect-time guard covers
+backends that resolve through Python's socket module. It does not cover
+curl_cffi's native resolver (`impersonate` in yt-dlp options), an
+`external_downloader` such as aria2c, or ffmpeg fetching `rtmp`/`ftp`
+media (host checked just before, DNS can rebind in between). Enabling
+`impersonate` or an external downloader while
+`ALLOW_PRIVATE_ADDRESSES=false` therefore weakens the internal-address
+protection; only enable them on a network-isolated instance.
+
+`CORS_ALLOWED_ORIGINS=*` grants cross-origin reads only. Mutations
+(add/delete/upload-cookies) and Socket.IO still require same-origin or an
+explicitly named origin.
+
 ## CVEs
 
 Fixed vulnerabilities are published as GitHub security advisories, which

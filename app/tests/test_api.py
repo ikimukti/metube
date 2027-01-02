@@ -698,9 +698,11 @@ async def test_download_blocks_state_dir_files(monkeypatch):
             assert svg.headers["Content-Type"] == "image/svg+xml"
             assert svg.headers["Content-Security-Policy"] == "sandbox"
 
-            # The app itself is not sandboxed.
+            # The app itself is not sandboxed, but frame-protected (#13).
             index = await client.get("/")
-            assert "Content-Security-Policy" not in index.headers
+            assert index.headers["Content-Security-Policy"] == "frame-ancestors 'self'"
+            assert index.headers["X-Frame-Options"] == "SAMEORIGIN"
+            assert index.headers["Referrer-Policy"] == "same-origin"
 
             percent_resp = await client.get("/download/" + quote(percent_filename))
             assert percent_resp.status == 200
@@ -921,9 +923,12 @@ async def test_named_origin_post_is_allowed(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_wildcard_admits_any_origin(monkeypatch):
-    # '*' is what the README tells extension users to set; it keeps working.
-    assert await _guarded_status(monkeypatch, ["*"], _CROSS_SITE) == 200
+async def test_wildcard_does_not_grant_mutation_trust(monkeypatch):
+    # Issue #7: '*' grants cross-origin reads only; a cross-site POST from
+    # any site must still be refused, named origins still pass.
+    assert await _guarded_status(monkeypatch, ["*"], _CROSS_SITE) == 403
+    headers = {**_CROSS_SITE, "Origin": "https://www.youtube.com"}
+    assert await _guarded_status(monkeypatch, ["*", "https://www.youtube.com"], headers) == 200
 
 
 @pytest.mark.asyncio

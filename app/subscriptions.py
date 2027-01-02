@@ -527,10 +527,21 @@ def _normalize_title_regex_value(value: Any) -> str:
     return str(value).strip()
 
 
+TITLE_REGEX_MAX_LENGTH = 200
+# Nested quantifiers like (a+)+ are the classic catastrophic-backtracking
+# shape; reject them at save time (issue #11).
+_NESTED_QUANTIFIER_RE = re.compile(r'\([^)]*[+*][^)]*\)\s*[+*{]')
+
+
 def validate_title_regex(value: Any) -> str:
     """Return stored title regex string; non-empty values must compile (re.error on failure)."""
     s = _normalize_title_regex_value(value)
     if s:
+        if len(s) > TITLE_REGEX_MAX_LENGTH:
+            raise ValueError(
+                f"title_regex must be at most {TITLE_REGEX_MAX_LENGTH} characters")
+        if _NESTED_QUANTIFIER_RE.search(s):
+            raise ValueError("title_regex must not contain nested quantifiers")
         re.compile(s)
     return s
 
@@ -1004,6 +1015,10 @@ class SubscriptionManager:
         await self.notifier.subscription_updated(updated)
         return {"status": "ok", "subscription": updated.to_public_dict()}
 
+    # Manual checks share a per-subscription cooldown so check-now cannot
+    # bypass the minimum interval in a loop (issue #12).
+    _MANUAL_CHECK_COOLDOWN_SECONDS = 30.0
+
     async def check_now(self, ids: Optional[list[str]] = None) -> dict:
         async with self._lock:
             targets = (
@@ -1011,6 +1026,18 @@ class SubscriptionManager:
                 if ids
                 else [s for s in self._subs.values() if s.enabled]
             )
+            now = time.monotonic()
+            last = getattr(self, "_last_manual_check", None)
+            if last is None:
+                last = self._last_manual_check = {}
+            cooled = [t for t in targets
+                      if now - last.get(t.id, -1e18) >= self._MANUAL_CHECK_COOLDOWN_SECONDS]
+            for t in cooled:
+                last[t.id] = now
+            if len(cooled) < len(targets):
+                log.info("Manual check cooldown skipped %d subscription(s)",
+                         len(targets) - len(cooled))
+            targets = cooled
         log.info(
             "Manual subscription check requested for %d subscription(s)",
             len(targets),
@@ -1115,24 +1142,33 @@ class SubscriptionManager:
         pattern_re: Optional[re.Pattern[str]] = None
         if dl_title_regex:
             try:
-                pattern_re = re.compile(dl_title_regex)
-            except re.error:
+                # Re-validate stored patterns too: one saved before the
+                # nested-quantifier guard must not freeze the server.
+                pattern_re = re.compile(validate_title_regex(dl_title_regex))
+            except (re.error, ValueError):
                 log.warning(
                     "Invalid stored title_regex on subscription %s, ignoring filter",
                     sub.name,
                 )
 
-        queue_entries: list[dict] = []
-        filtered_ids: list[str] = []
-        for ent in new_entries:
-            eid = _entry_id(ent)
-            if pattern_re is not None:
-                title = str(ent.get("title") or "")
-                if not pattern_re.search(title):
-                    if eid:
-                        filtered_ids.append(eid)
-                    continue
-            queue_entries.append(ent)
+        # Matching runs in a thread, never on the event loop: titles are
+        # remote input, and a pathological pattern must not freeze the
+        # whole server even if it slipped past validation (issue #11).
+        def _filter_by_title():
+            kept: list[dict] = []
+            filtered: list[str] = []
+            for ent in new_entries:
+                eid = _entry_id(ent)
+                if pattern_re is not None:
+                    title = str(ent.get("title") or "")[:500]
+                    if not pattern_re.search(title):
+                        if eid:
+                            filtered.append(eid)
+                        continue
+                kept.append(ent)
+            return kept, filtered
+
+        queue_entries, filtered_ids = await bg_tasks.in_thread(_filter_by_title)
 
         subscriber_filtered_ids: list[str] = []
         if dl_skip_subscriber_only:

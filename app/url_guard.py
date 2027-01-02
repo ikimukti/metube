@@ -54,6 +54,7 @@ all of these:
 import contextlib
 import ipaddress
 import logging
+import re
 import socket
 import threading
 import urllib.request
@@ -444,7 +445,25 @@ def validate_url(url: str, allow_private: bool = False, proxies: dict | None = N
 
     candidate = url.strip()
     if '://' not in candidate:
-        # Not an absolute URL: bare video IDs, ytsearch: prefixes, etc.
+        # Not an absolute URL. Only allow shapes yt-dlp treats as search
+        # prefixes or bare IDs; reject anything URL-shaped that skipped the
+        # host check above (issue #14): protocol-relative //host, backslash
+        # tricks, control characters, and host:port forms could be
+        # normalised by an extractor into an internal http(s) URL.
+        if (candidate.startswith('//') or '\\' in candidate
+                or any(ord(ch) < 0x20 or ord(ch) == 0x7f for ch in candidate)):
+            return 'Invalid URL'
+        lowered = candidate.lower()
+        if lowered.startswith(('ytsearch:', 'ytsearchdate:', 'ytsearchall:')):
+            return None
+        # host:port[/path] or scheme:path shapes (but bare IDs have no colon
+        # or slash; a single colon prefix like 'ytsearch:' is handled above).
+        if re.match(r'^[A-Za-z0-9.-]+:\d+(/|$)', candidate):
+            return 'Invalid URL'
+        if re.match(r'^[A-Za-z][A-Za-z0-9+.-]*:', candidate):
+            return 'Invalid URL'
+        if candidate.startswith('/'):
+            return 'Invalid URL'
         return None
 
     try:

@@ -771,7 +771,11 @@ class DownloadInfo:
     # internally to derive the primary caption ``filename``, and
     # ``video_password`` is a secret supplied by the user that must never
     # reach browser clients (Socket.IO broadcasts, /history, etc.).
-    _PUBLIC_EXCLUDED_FIELDS = ("entry", "subtitle_files", "video_password")
+    # ytdl_options_overrides can carry proxy credentials / Authorization
+    # headers / cookiefile paths, so it is secret-bearing like video_password
+    # and must never be broadcast to clients (issue #10).
+    _PUBLIC_EXCLUDED_FIELDS = ("entry", "subtitle_files", "video_password",
+                               "ytdl_options_overrides")
 
     def to_public_dict(self) -> dict:
         """Return the client-facing view, omitting server-only/bulky fields."""
@@ -829,7 +833,9 @@ _PERSISTED_DOWNLOAD_FIELDS = (
     "subtitle_language",
     "subtitle_mode",
     "ytdl_options_presets",
-    "ytdl_options_overrides",
+    # ytdl_options_overrides deliberately NOT persisted (secret-bearing,
+    # like video_password above): a pending download that survives a restart
+    # needs its overrides re-supplied by re-adding it (issue #10).
     "clip_start",
     "clip_end",
     "live_status",

@@ -520,14 +520,17 @@ def _origin_is_trusted(origin, sec_fetch_site, hosts) -> bool:
     visits can reach it over the LAN. So the origin has to be checked before
     the request acts, not after.
 
-    Passes MeTube's own UI (same-origin), the origins named in
-    CORS_ALLOWED_ORIGINS, and everything under the '*' wildcard, which is the
-    operator letting every site in. A request carrying neither Origin nor
+    Passes MeTube's own UI (same-origin) and the origins named in
+    CORS_ALLOWED_ORIGINS. The '*' wildcard deliberately does NOT pass here:
+    it grants cross-origin *reads* only, never mutation trust — otherwise any
+    site the operator visits could POST add/delete/upload-cookies to a
+    reachable instance (issue #7). Name origins explicitly for bookmarklets.
+    A request carrying neither Origin nor
     Sec-Fetch-Site is not from a browser page (curl, the iOS shortcut, Raycast)
     and passes too: a forged request needs a victim's browser. Modelled on Go's
     net/http CrossOriginProtection.
     """
-    if origin and ('*' in _cors_origins or origin in _cors_origins):
+    if origin and origin in _cors_origins:
         return True
     if sec_fetch_site:
         # It answers the question directly and, unlike comparing Origin with
@@ -613,8 +616,44 @@ def _socketio_origin_allowed(origin, environ):
     return False
 
 
-app = web.Application(middlewares=[cross_origin_guard, state_dir_guard])
+# Per-IP rate limit for the endpoints that trigger yt-dlp extraction or
+# accept uploads (issue #12): a sliding window of request timestamps.
+_RATE_LIMITS = {  # path suffix -> (max requests, window seconds)
+    'add': (60, 60), 'browse': (60, 60), 'subscribe': (30, 60),
+    'subscriptions/check': (30, 60), 'upload-cookies': (10, 60),
+}
+_rate_buckets: dict = {}
+
+
+@web.middleware
+async def rate_limit_guard(request, handler):
+    if request.method == 'POST':
+        suffix = request.path.rstrip('/').rsplit('/', 2)
+        key_suffix = '/'.join(suffix[-2:]) if suffix[-1] == 'check' else suffix[-1]
+        limit = _RATE_LIMITS.get(key_suffix)
+        if limit is not None:
+            max_requests, window = limit
+            now = time.monotonic()
+            bucket_key = (request.remote or '-', key_suffix)
+            stamps = [t for t in _rate_buckets.get(bucket_key, []) if now - t < window]
+            if len(stamps) >= max_requests:
+                _rate_buckets[bucket_key] = stamps
+                raise web.HTTPTooManyRequests(
+                    reason='Rate limit exceeded',
+                    headers={'Retry-After': str(window)},
+                    text='Too many requests; slow down and retry shortly.')
+            stamps.append(now)
+            _rate_buckets[bucket_key] = stamps
+    return await handler(request)
+
+
+app = web.Application(middlewares=[cross_origin_guard, rate_limit_guard, state_dir_guard])
 _cors_origins = [o.strip() for o in config.CORS_ALLOWED_ORIGINS.split(',') if o.strip()] if config.CORS_ALLOWED_ORIGINS else []
+if '*' in _cors_origins:
+    log.warning(
+        "CORS_ALLOWED_ORIGINS contains '*': any site may READ responses "
+        "cross-origin, but mutations and Socket.IO still require same-origin "
+        "or a named origin. Name bookmarklet/extension origins explicitly.")
 if '*' in _cors_origins and len(_cors_origins) > 1:
     log.warning(
         "CORS_ALLOWED_ORIGINS mixes '*' with named origins %s. '*' wins, and credentialed "
@@ -1399,16 +1438,34 @@ async def upload_cookies(request):
             return web.Response(status=400, text=serializer.encode({'status': 'error', 'msg': 'Cookie file too large (max 1MB)'}))
         content.extend(chunk)
 
-    tmp_cookie_path = f"{COOKIES_PATH}.tmp"
-    with open(tmp_cookie_path, 'wb') as f:
-        f.write(content)
-    # Cookies are sensitive auth material; restrict to owner read/write only
-    # (the container's default umask would otherwise leave them group/world readable).
+    # Validate Netscape cookie format before it lands on disk: header or
+    # tab-separated rows with 7 fields; anything else is not a cookie file.
     try:
-        os.chmod(tmp_cookie_path, 0o600)
-    except OSError as exc:
-        log.warning(f'Could not restrict permissions on cookies file: {exc}')
-    os.replace(tmp_cookie_path, COOKIES_PATH)
+        text = content.decode('utf-8')
+    except UnicodeDecodeError:
+        return web.Response(status=400, text=serializer.encode(
+            {'status': 'error', 'msg': 'Cookies file is not valid UTF-8 text'}))
+    rows = [ln for ln in text.splitlines() if ln.strip() and not ln.startswith('#')]
+    if rows and not all(len(ln.split('\t')) >= 7 for ln in rows):
+        return web.Response(status=400, text=serializer.encode(
+            {'status': 'error', 'msg': 'Cookies file is not in Netscape format'}))
+    # Unique tmp name opened O_EXCL|O_NOFOLLOW at mode 0600 from the start:
+    # no predictable-name symlink follow, no world-readable window, and
+    # concurrent uploads cannot share a tmp file (issue #8).
+    import tempfile
+    fd, tmp_cookie_path = tempfile.mkstemp(
+        dir=os.path.dirname(COOKIES_PATH) or '.', prefix='.cookies-', suffix='.tmp')
+    try:
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, 'wb') as f:
+            f.write(content)
+        os.replace(tmp_cookie_path, COOKIES_PATH)
+    except BaseException:
+        try:
+            os.unlink(tmp_cookie_path)
+        except OSError:
+            pass
+        raise
     warn_if_cookiefile_shadowed()
     config.set_runtime_override('cookiefile', COOKIES_PATH)
     log.info(f'Cookies file uploaded ({size} bytes)')
@@ -1486,8 +1543,16 @@ async def _emit_connect_finish(sid):
         options_update = await loop.run_in_executor(None, get_options_update_time)
         await sio.emit('ytdl_options_changed', serializer.encode(options_update), to=sid)
 
+_MAX_SOCKET_CLIENTS = 64
+_socket_clients: set = set()
+
+
 @sio.event
 async def connect(sid, environ):
+    if len(_socket_clients) >= _MAX_SOCKET_CLIENTS:
+        log.warning('Refusing Socket.IO connection: client cap reached')
+        return False
+    _socket_clients.add(sid)
     log.info(f"Client connected: {sid}")
     # Gather + serialize on the event loop: ``dqueue.get()`` iterates the queue
     # dicts and the encoder reads ``DownloadInfo`` objects the progress hooks
@@ -1507,6 +1572,11 @@ async def connect(sid, environ):
     # as a background task (strong-referenced, failures logged) so the ACK
     # goes out immediately.
     bg_tasks.create_task(_emit_connect_finish(sid), name=f"connect_finish_{sid}")
+
+@sio.event
+async def disconnect(sid):
+    _socket_clients.discard(sid)
+
 
 _CUSTOM_DIRS_CACHE_TTL_SECONDS = 5
 # (key, time, value) of the last listing; a connect storm reuses it.
@@ -1533,7 +1603,18 @@ def _list_subdirs(base: str) -> list[str]:
     return dirs
 
 
+import threading as _threading
+_custom_dirs_lock = _threading.Lock()
+
+
 def get_custom_dirs():
+    # Single-flight: simultaneous connects after cache expiry share one walk
+    # instead of each walking the download tree (issue #12).
+    with _custom_dirs_lock:
+        return _get_custom_dirs_locked()
+
+
+def _get_custom_dirs_locked():
     global _custom_dirs_cache
     now = time.monotonic()
     key = (config.DOWNLOAD_DIR, config.AUDIO_DOWNLOAD_DIR, config.CUSTOM_DIRS_EXCLUDE_REGEX)
@@ -1684,6 +1765,21 @@ async def download_headers(request, response):
     response.headers['Content-Security-Policy'] = 'sandbox' if _sandbox_download(content_type) else ''
 
 app.on_response_prepare.append(download_headers)
+
+
+async def security_headers(request, response):
+    # Anti-clickjacking + sniffing/referrer hardening for the UI and API
+    # (issue #13). Download paths keep their own sandbox policy above.
+    if request.path.startswith((config.URL_PREFIX + 'download/',
+                                 config.URL_PREFIX + 'audio_download/')):
+        return
+    response.headers.setdefault('Content-Security-Policy', "frame-ancestors 'self'")
+    response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+    response.headers.setdefault('Referrer-Policy', 'same-origin')
+    response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+
+
+app.on_response_prepare.append(security_headers)
 
 def isAccessLogEnabled():
     if config.ENABLE_ACCESSLOG:

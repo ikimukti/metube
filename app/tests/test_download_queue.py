@@ -191,7 +191,8 @@ async def test_add_scheme_less_internal_url_refused_before_any_connection(dq_env
         result = await dq.add(url, DownloadOptions())
     connect.assert_not_called()
     assert result["status"] == "error"
-    assert "internal address" in result["msg"]
+    # Issue #14: rejected at ingress now, before yt-dlp ever sees it.
+    assert result["msg"] == "Invalid URL"
 
 
 @pytest.mark.asyncio
@@ -1023,7 +1024,9 @@ async def test_restored_download_applies_overrides_only_while_allowed(dq_env, al
     await second._DownloadQueue__import_pending()
 
     restored = second.pending.get(url)
-    assert ("ratelimit" in restored.ytdl_opts) is allowed
+    # Issue #10: overrides are secret-bearing and no longer persisted,
+    # so a restored record never carries them, allowed or not.
+    assert "ratelimit" not in restored.ytdl_opts
 
 
 @pytest.mark.asyncio

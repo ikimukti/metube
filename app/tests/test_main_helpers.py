@@ -649,3 +649,24 @@ class WatchOptionsFileTests(unittest.IsolatedAsyncioTestCase):
             finally:
                 stop.set()
                 await asyncio.wait_for(task, timeout=5)
+
+
+class SecurityRegressionTests(unittest.TestCase):
+    """Issues #10/#11/#12/#13 regression guards."""
+
+    def test_overrides_not_public_or_persisted(self):
+        from ytdl import DownloadInfo, _PERSISTED_DOWNLOAD_FIELDS
+        self.assertIn("ytdl_options_overrides", DownloadInfo._PUBLIC_EXCLUDED_FIELDS)
+        self.assertNotIn("ytdl_options_overrides", _PERSISTED_DOWNLOAD_FIELDS)
+
+    def test_title_regex_rejects_nested_quantifiers_and_long(self):
+        from subscriptions import validate_title_regex
+        with self.assertRaises(ValueError):
+            validate_title_regex("(a+)+$")
+        with self.assertRaises(ValueError):
+            validate_title_regex("a" * 201)
+        self.assertEqual(validate_title_regex("^\\(\\d+\\)"), "^\\(\\d+\\)")
+
+    def test_rate_limit_table_covers_extraction(self):
+        for suffix in ("add", "browse", "subscriptions/check", "upload-cookies"):
+            self.assertIn(suffix, main._RATE_LIMITS)

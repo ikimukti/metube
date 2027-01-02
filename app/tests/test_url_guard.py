@@ -559,3 +559,19 @@ class SocketGuardScopeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NonUrlShapeTests(unittest.TestCase):
+    """Issue #14: URL-shaped inputs without :// must not skip the host check."""
+
+    def test_rejected_shapes(self):
+        for bad in ("//127.0.0.1:8080/x", "127.0.0.1:8080/x",
+                    "https:\\\\169.254.169.254\\latest", "/etc/passwd",
+                    "file:/etc/passwd", "localhost:8080/admin"):
+            with self.subTest(bad=bad):
+                self.assertIsNotNone(validate_url(bad))
+
+    def test_allowed_shapes(self):
+        for ok in ("dQw4w9WgXcQ", "ytsearch:some song", ""):
+            with self.subTest(ok=ok):
+                self.assertIsNone(validate_url(ok))
