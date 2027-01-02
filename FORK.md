@@ -29,7 +29,8 @@ Sync deliberately, not automatically:
 2. Preserve these fork-local files through the merge — they are the fork's
    whole divergence: `FORK.md`, `.woodpecker.yaml`, `.github/dependabot.yml`
    (no `github-actions` ecosystem; Actions is disabled here),
-   `.github/CODEOWNERS`, `.github/ISSUE_TEMPLATE/audit.yml`,
+   `.github/CODEOWNERS`, `.github/ISSUE_TEMPLATE/audit.yml`, the fork CI
+   note in `AGENTS.md` (Woodpecker, not Actions),
    `.github/PULL_REQUEST_TEMPLATE.md`, the fork banner at the top of
    `README.md`, the secret/runtime entries in `.gitignore`/`.dockerignore`,
    and the pnpm pin + `--frozen-lockfile` in the `Dockerfile` builder stage.

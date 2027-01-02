@@ -91,7 +91,7 @@ uv run python -m compileall -q app
 uv run pytest app/tests/
 ```
 
-All of these run in CI (`.github/workflows/main.yml`) on every push to master and must pass.
+Upstream, all of these run in CI (`.github/workflows/main.yml`) on every push to master and must pass. In this fork (`ikimukti/metube`) GitHub Actions is disabled and the same commands run in Woodpecker (`.woodpecker.yaml`, ci.dijoki.in) on push and pull_request to master; see `FORK.md`.
 
 The backend tests need no frontend build and no network, and can run from the
 repo root or from `app/`: `app/tests/conftest.py` points `BASE_DIR` at a

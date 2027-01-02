@@ -7,11 +7,26 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # yt-dlp is bumped by the upstream daily updater; do not duplicate it.
+    ignore:
+      - dependency-name: "yt-dlp"
+    groups:
+      uv-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
   - package-ecosystem: npm
     directory: /ui
     schedule:
       interval: weekly
+    groups:
+      npm-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
+    groups:
+      docker-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]

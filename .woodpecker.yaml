@@ -22,19 +22,26 @@ steps:
       - pnpm exec ng test --watch=false
 
   - name: backend
-    # Same tag as the Dockerfile runtime; pin to a digest once verified.
-    image: python:3.14-slim
+    # python:3.14-slim digest from Docker Hub (checked 2027-01-02).
+    image: python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
     commands:
-      # uv version is not pinned anywhere in this repo yet (same installer as
-      # the Dockerfile); pin it together with the runtime image.
       - apt-get update && apt-get install -y --no-install-recommends curl ca-certificates
-      - curl -LsSf https://astral.sh/uv/install.sh | UV_INSTALL_DIR=/usr/local/bin sh
+      # uv pinned (latest on PyPI 2027-01-02); bump deliberately, not floating.
+      - curl -LsSf https://astral.sh/uv/0.14.0/install.sh | UV_INSTALL_DIR=/usr/local/bin sh
       - uv sync --frozen --group dev
       - uv run python -m compileall -q app
       - uv run pytest app/tests/
 
+  - name: trivy-fs
+    # Fork equivalent of the upstream Trivy step, but able to fail: this
+    # fork publishes no image, so the filesystem/lockfiles are scanned.
+    # aquasec/trivy digest from Docker Hub (checked 2027-01-02).
+    image: aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    commands:
+      - trivy fs --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 --no-progress .
+
   - name: readme-size
-    image: python:3.14-slim
+    image: python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
     commands:
       # Docker Hub description limit, same check as the upstream workflow.
       - test "$(wc -c < README.md)" -lt 25000
