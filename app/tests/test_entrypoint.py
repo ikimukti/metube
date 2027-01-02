@@ -119,6 +119,9 @@ class EntrypointOwnershipTests(unittest.TestCase):
     def _targets(self, calls: list[list[str]]) -> list[str]:
         targets = []
         for call in calls:
+            if call[-1] == "/.cache":
+                # Issue #6: cache dir handed to the runtime user, not 777.
+                continue
             self.assertEqual(call[0], "-R")
             # Some shells set UID themselves, which the script reads as the
             # legacy name for PUID; the group is the one asked for.

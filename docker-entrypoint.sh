@@ -100,6 +100,9 @@ if [ $(id -u) -eq 0 ] && [ $(id -g) -eq 0 ]; then
         # Owned by the user MeTube runs as, anything able to write a file as
         # that user could have root run its code. MeTube only reads it.
         chown_dirs "${PUID}":"${PGID}" "${DOWNLOAD_DIR}" "${AUDIO_DOWNLOAD_DIR}" "${STATE_DIR}" "${TEMP_DIR}"
+        # /.cache is 755 in the image; hand it to the runtime user instead
+        # of leaving it world-writable (issue #6).
+        chown "${PUID}":"${PGID}" /.cache 2>/dev/null || true
     fi
     if nightly_enabled; then
         echo "YTDL_NIGHTLY_UPDATE_TIME is set to ${YTDL_NIGHTLY_UPDATE_TIME}; upgrading yt-dlp on startup"

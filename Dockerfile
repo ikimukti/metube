@@ -47,7 +47,8 @@ RUN chmod +x docker-entrypoint.sh && \
     rm -f /usr/local/bin/uv /usr/local/bin/uvx /usr/local/bin/uvw && \
     apt-get purge -y --auto-remove build-essential && \
     rm -rf /var/lib/apt/lists/* && \
-    mkdir /.cache && chmod 777 /.cache
+    # Not world-writable: the entrypoint chowns /.cache to PUID:PGID (issue #6).
+    mkdir /.cache && chmod 755 /.cache
 
 ARG TARGETARCH
 
