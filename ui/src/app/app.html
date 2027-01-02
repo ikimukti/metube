@@ -1,3 +1,4 @@
+<h1 class="visually-hidden">MeTube — download queue</h1>
 <app-navbar />
 
 <main role="main" class="container container-xl">
@@ -74,7 +75,7 @@
               autocomplete="off"
               spellcheck="false"
               class="form-control form-control-lg"
-              placeholder="Enter video, channel, or playlist URL"
+              placeholder="Enter video, channel, or playlist URL" aria-label="Video, channel, or playlist URL"
               [(ngModel)]="addUrl"
               [ngModelOptions]="{standalone: true}"
               [disabled]="addInProgress || subscribeInProgress">
@@ -89,7 +90,7 @@
               autocomplete="off"
               spellcheck="false"
               class="form-control form-control-lg"
-              placeholder="Enter video, channel, or playlist URL"
+              placeholder="Enter video, channel, or playlist URL" aria-label="Video, channel, or playlist URL"
               [(ngModel)]="addUrl"
               [ngModelOptions]="{standalone: true}"
               [disabled]="addInProgress || subscribeInProgress">
@@ -107,7 +108,7 @@
             <div class="input-group">
               <span class="input-group-text">Type</span>
               <select class="form-select"
-                name="downloadType"
+                name="downloadType" aria-label="Type"
                 [(ngModel)]="form.downloadType"
                 (change)="form.downloadTypeChanged()"
                 [disabled]="addInProgress || subscribeInProgress || downloads.loading">
@@ -122,7 +123,7 @@
             <div class="input-group">
               <span class="input-group-text">Codec</span>
               <select class="form-select"
-                name="codec"
+                name="codec" aria-label="Codec"
                 [(ngModel)]="form.codec"
                 (change)="form.codecChanged()"
                 [disabled]="addInProgress || subscribeInProgress || downloads.loading">
@@ -136,7 +137,7 @@
           <div [class]="form.optionColumnClass()">
             <div class="input-group">
               @if (form.hasSubtitleSettings()) {
-                <span class="input-group-text help-title" ngbPopover="Subtitle output format for captions mode." triggers="click" autoClose="outside" container="body">Format</span>
+                <button type="button" class="input-group-text help-title" ngbPopover="Subtitle output format for captions mode." triggers="click focus" autoClose="outside" container="body" aria-label="Help: Format">Format</button>
               } @else {
                 <span class="input-group-text">Format</span>
               }
@@ -170,7 +171,7 @@
           @if (form.currentType()?.audio_tags) {
           <div [class]="form.optionColumnClass()">
             <div class="input-group">
-              <span class="input-group-text help-title" ngbPopover="Tags and cover art written into the file. Format Auto with Tags None saves the audio exactly as the site serves it." triggers="click" autoClose="outside" container="body">Tags</span>
+              <button type="button" class="input-group-text help-title" ngbPopover="Tags and cover art written into the file. Format Auto with Tags None saves the audio exactly as the site serves it." triggers="click focus" autoClose="outside" container="body" aria-label="Help: Tags">Tags</button>
               <select class="form-select"
                 name="audioTags"
                 [ngModel]="form.displayedAudioTags()"
@@ -186,7 +187,7 @@
           @if (form.currentType()?.subtitle_language) {
           <div [class]="form.optionColumnClass()">
             <div class="input-group">
-              <span class="input-group-text help-title" ngbPopover="Subtitle language (you can type any language code)." triggers="click" autoClose="outside" container="body">Language</span>
+              <button type="button" class="input-group-text help-title" ngbPopover="Subtitle language (you can type any language code)." triggers="click focus" autoClose="outside" container="body" aria-label="Help: Language">Language</button>
               <input class="form-control"
                 type="text"
                 list="subtitleLanguageOptions"
@@ -206,7 +207,7 @@
           @if (form.currentType()?.subtitle_mode) {
           <div [class]="form.optionColumnClass()">
             <div class="input-group">
-              <span class="input-group-text help-title" ngbPopover="Choose manual, auto, or fallback preference for captions mode." triggers="click" autoClose="outside" container="body">Subtitle Source</span>
+              <button type="button" class="input-group-text help-title" ngbPopover="Choose manual, auto, or fallback preference for captions mode." triggers="click focus" autoClose="outside" container="body" aria-label="Help: Subtitle Source">Subtitle Source</button>
               <select class="form-select"
                 name="subtitleMode"
                 [(ngModel)]="form.subtitleMode"
@@ -248,7 +249,7 @@
                 @if (downloads.configuration['CUSTOM_DIRS']) {
                 <div class="col-md-6">
                   <div class="input-group">
-                    <span class="input-group-text help-title" ngbPopover="Type to filter existing folders, or enter a new folder name." triggers="click" autoClose="outside" container="body">Download Folder</span>
+                    <button type="button" class="input-group-text help-title" ngbPopover="Type to filter existing folders, or enter a new folder name." triggers="click focus" autoClose="outside" container="body" aria-label="Help: Download Folder">Download Folder</button>
                     <input type="text"
                       class="form-control"
                       placeholder="Default"
@@ -265,7 +266,7 @@
                 }
                 <div class="col-md-6">
                   <div class="input-group">
-                    <span class="input-group-text help-title" ngbPopover="Add a prefix to downloaded filenames. A dot separates it from the name, unless it already ends in a space, -, _ or dot." triggers="click" autoClose="outside" container="body">Custom Name Prefix</span>
+                    <button type="button" class="input-group-text help-title" ngbPopover="Add a prefix to downloaded filenames. A dot separates it from the name, unless it already ends in a space, -, _ or dot." triggers="click focus" autoClose="outside" container="body" aria-label="Help: Custom Name Prefix">Custom Name Prefix</button>
                     <input type="text"
                       class="form-control"
                       placeholder="Default"
@@ -297,7 +298,7 @@
                     @if (form.splitByChapters) {
                     <div class="col">
                       <div class="input-group">
-                        <span class="input-group-text help-title" ngbPopover="Output template for chapter files." triggers="click" autoClose="outside" container="body">Template</span>
+                        <button type="button" class="input-group-text help-title" ngbPopover="Output template for chapter files." triggers="click focus" autoClose="outside" container="body" aria-label="Help: Template">Template</button>
                         <input type="text" class="form-control" name="chapterTemplate" [(ngModel)]="form.chapterTemplate"
                           (change)="form.chapterTemplateChanged()" [disabled]="addInProgress || subscribeInProgress || downloads.loading">
                       </div>
@@ -308,7 +309,7 @@
                 @if (form.downloadType === 'video' || form.downloadType === 'audio') {
                 <div class="col-md-6">
                   <div class="input-group">
-                    <span class="input-group-text help-title" ngbPopover="Optional start time (seconds, M:SS, or H:MM:SS). Blank = from start or YouTube &t= in URL." triggers="click" autoClose="outside" container="body">Clip start</span>
+                    <button type="button" class="input-group-text help-title" ngbPopover="Optional start time (seconds, M:SS, or H:MM:SS). Blank = from start or YouTube &t= in URL." triggers="click focus" autoClose="outside" container="body" aria-label="Help: Clip start">Clip start</button>
                     <input type="text"
                       class="form-control"
                       name="clipStart"
@@ -320,7 +321,7 @@
                 </div>
                 <div class="col-md-6">
                   <div class="input-group">
-                    <span class="input-group-text help-title" ngbPopover="Optional end time. Blank = until end of media." triggers="click" autoClose="outside" container="body">Clip end</span>
+                    <button type="button" class="input-group-text help-title" ngbPopover="Optional end time. Blank = until end of media." triggers="click focus" autoClose="outside" container="body" aria-label="Help: Clip end">Clip end</button>
                     <input type="text"
                       class="form-control"
                       name="clipEnd"
@@ -338,7 +339,7 @@
               <div class="row g-3">
                 <div class="col-md-6">
                   <div class="input-group">
-                    <span class="input-group-text help-title" ngbPopover="Automatically start downloads when added." triggers="click" autoClose="outside" container="body">Auto Start</span>
+                    <button type="button" class="input-group-text help-title" ngbPopover="Automatically start downloads when added." triggers="click focus" autoClose="outside" container="body" aria-label="Help: Auto Start">Auto Start</button>
                     <select class="form-select"
                       name="autoStart"
                       [(ngModel)]="form.autoStart"
@@ -351,7 +352,7 @@
                 </div>
                 <div class="col-md-6">
                   <div class="input-group">
-                    <span class="input-group-text help-title" ngbPopover="Maximum number of items to download from a playlist or channel (0 = no limit)." triggers="click" autoClose="outside" container="body">Items Limit</span>
+                    <button type="button" class="input-group-text help-title" ngbPopover="Maximum number of items to download from a playlist or channel (0 = no limit)." triggers="click focus" autoClose="outside" container="body" aria-label="Help: Items Limit">Items Limit</button>
                     <input type="number"
                       min="0"
                       class="form-control"
@@ -364,7 +365,7 @@
                 </div>
                 <div class="col-md-6">
                   <div class="input-group">
-                    <span class="input-group-text help-title" ngbPopover="How often to poll subscriptions for new videos." triggers="click" autoClose="outside" container="body">Subscription Check (min)</span>
+                    <button type="button" class="input-group-text help-title" ngbPopover="How often to poll subscriptions for new videos." triggers="click focus" autoClose="outside" container="body" aria-label="Help: Subscription Check (min)">Subscription Check (min)</button>
                     <input type="number"
                       min="1"
                       class="form-control"
@@ -377,7 +378,7 @@
                 </div>
                 <div class="col-md-6">
                   <div class="input-group">
-                    <span class="input-group-text help-title" ngbPopover="In subscriptions, only titles matching this Python-style regex are queued. Empty = all. Case-sensitive; use (?i) in the pattern for case-insensitive." triggers="click" autoClose="outside" container="body">Subscription Title Filter</span>
+                    <button type="button" class="input-group-text help-title" ngbPopover="In subscriptions, only titles matching this Python-style regex are queued. Empty = all. Case-sensitive; use (?i) in the pattern for case-insensitive." triggers="click focus" autoClose="outside" container="body" aria-label="Help: Subscription Title Filter">Subscription Title Filter</button>
                     <input type="text"
                       class="form-control"
                       name="titleRegex"
@@ -394,10 +395,8 @@
                     <label class="form-check-label" for="checkbox-skip-subscriber-only">
                       <span class="help-title" tabindex="0" role="button"
                         ngbPopover="When enabled, subscription checks skip videos marked members-only by yt-dlp (channel Join). Ignored for one-off downloads."
-                        triggers="click" autoClose="outside" container="body"
-                        (click)="$event.preventDefault(); $event.stopPropagation()"
-                        (keydown.enter)="$event.preventDefault(); $event.stopPropagation()"
-                        (keydown.space)="$event.preventDefault(); $event.stopPropagation()">Skip members-only subscription videos</span>
+                        triggers="click focus" autoClose="outside" container="body"
+                        (click)="$event.preventDefault(); $event.stopPropagation()">Skip members-only subscription videos</span>
                     </label>
                   </div>
                 </div>
@@ -408,7 +407,7 @@
               <div class="row g-3">
                 <div class="col-md-6">
                   <div class="input-group">
-                    <span class="input-group-text help-title" ngbPopover="Choose one or more yt-dlp option presets configured on the server (applied in order)." triggers="click" autoClose="outside" container="body">Option Presets</span>
+                    <button type="button" class="input-group-text help-title" ngbPopover="Choose one or more yt-dlp option presets configured on the server (applied in order)." triggers="click focus" autoClose="outside" container="body" aria-label="Help: Option Presets">Option Presets</button>
                     <ng-select
                       class="flex-grow-1"
                       name="ytdlOptionsPresets"
@@ -423,7 +422,7 @@
                 </div>
                 <div class="col-md-6">
                   <div class="input-group">
-                    <span class="input-group-text help-title" ngbPopover="For password-protected videos (e.g. Vimeo). Not saved; cleared after adding. Ignored for subscriptions." triggers="click" autoClose="outside" container="body">Video Password</span>
+                    <button type="button" class="input-group-text help-title" ngbPopover="For password-protected videos (e.g. Vimeo). Not saved; cleared after adding. Ignored for subscriptions." triggers="click focus" autoClose="outside" container="body" aria-label="Help: Video Password">Video Password</button>
                     <input type="password"
                       class="form-control"
                       name="videoPassword"
@@ -436,7 +435,7 @@
                 @if (form.allowYtdlOptionsOverrides()) {
                 <div class="col-12">
                   <div class="input-group">
-                    <span class="input-group-text help-title" ngbPopover="Optional per-download yt-dlp overrides as a JSON object." triggers="click" autoClose="outside" container="body">Custom yt-dlp Options</span>
+                    <button type="button" class="input-group-text help-title" ngbPopover="Optional per-download yt-dlp overrides as a JSON object." triggers="click focus" autoClose="outside" container="body" aria-label="Help: Custom yt-dlp Options">Custom yt-dlp Options</button>
                     <input type="text"
                       class="form-control"
                       placeholder='e.g. {"writesubtitles": true}'

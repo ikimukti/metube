@@ -40,3 +40,6 @@ Sync deliberately, not automatically:
 4. Upstream's release/update workflows (`.github/workflows/`) stay in the
    tree for syncing but must not run here: GitHub Actions stays disabled on
    this fork, and no Docker Hub/GHCR publishing secrets are configured.
+
+- `metube.ai` / `screenshot.gif` are upstream branding assets kept
+  for sync fidelity; the fork does not regenerate them.

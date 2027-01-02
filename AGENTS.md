@@ -1,3 +1,10 @@
+# Fork overrides (ikimukti/metube — read first)
+
+This is a fork of alexta69/metube (see FORK.md). Upstream release/CI
+assumptions below do NOT apply here: no release is cut, GitHub Actions
+stays disabled (Woodpecker ci.dijoki.in is the fork CI), and
+`(closes #N)` would close fork issues, not upstream ones.
+
 # Agent Guidelines
 
 ## Project scope — read this before planning a feature

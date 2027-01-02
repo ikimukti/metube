@@ -1,4 +1,4 @@
-<div class="action-group-label help-title" ngbPopover="Upload a cookies.txt file from your browser to authenticate restricted or private downloads." triggers="click" autoClose="outside" container="body">Cookies</div>
+<button type="button" class="action-group-label help-title" aria-label="Help: Cookies" ngbPopover="Upload a cookies.txt file from your browser to authenticate restricted or private downloads." triggers="click focus" autoClose="outside" container="body">Cookies</button>
 <input type="file" id="cookie-upload" class="d-none" accept=".txt"
   (change)="onCookieFileSelect($event)"
   [disabled]="uploading || disabled()">
@@ -18,7 +18,7 @@
     <button type="button" class="btn btn-outline-danger"
       (click)="deleteCookies()"
       [disabled]="uploading || disabled()"
-      ngbTooltip="Remove uploaded cookies">
+      ngbTooltip="Remove uploaded cookies" aria-label="Remove uploaded cookies">
       <fa-icon [icon]="faTrashAlt" />
     </button>
   }

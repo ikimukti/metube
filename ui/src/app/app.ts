@@ -93,6 +93,18 @@ export class App implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
+    // Share-target result (issue #19): service worker redirects ?share=...
+    const share = new URLSearchParams(window.location.search).get('share');
+    if (share === 'failed') {
+      this.toasts.error('Shared download could not be queued. Please add it manually.');
+    } else if (share === 'no-url') {
+      this.toasts.error('Shared content contained no URL to download.');
+    } else if (share === 'ok') {
+      this.toasts.info('Shared download queued (best quality, auto-start).');
+    }
+    if (share) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
     this.downloads.configurationChanged.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((config) => {
       this.form.applyConfiguration(config);
       this.cdr.markForCheck();

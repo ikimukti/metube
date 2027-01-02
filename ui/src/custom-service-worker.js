@@ -19,23 +19,32 @@ self.addEventListener("fetch", (event) => {
 
       event.respondWith(
         (async () => {
-          await Promise.all(
-            matches.map((url) => {
-              return fetch(`${basePath}/add`, {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                  url,
-                  quality: "best",
-                  format: "any",
-                  auto_start: true,
-                }),
-              });
-            })
-          );
-          return Response.redirect(basePath || "/", 303);
+          // Share-target defaults are explicit (issue #19): best/any/
+          // auto-start, not the saved form defaults (the service worker
+          // cannot read them). Failures redirect with ?share=failed so
+          // the UI can toast instead of silently pretending success.
+          let status = "ok";
+          if (!matches.length) {
+            status = "no-url";
+          } else {
+            const results = await Promise.allSettled(
+              matches.map(async (url) => {
+                const response = await fetch(`${basePath}/add`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    url,
+                    quality: "best",
+                    format: "any",
+                    auto_start: true,
+                  }),
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+              })
+            );
+            if (results.some((r) => r.status === "rejected")) status = "failed";
+          }
+          return Response.redirect(`${basePath || "/"}?share=${status}`, 303);
         })()
       );
     }

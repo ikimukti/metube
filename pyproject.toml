@@ -1,7 +1,7 @@
 [project]
 name = "metube"
 version = "0.1.0"
-description = "Web GUI for youtube-dl (using yt-dlp) with playlist support"
+description = "Self-hosted web GUI for yt-dlp with playlist support (fork of alexta69/metube; version is date-based upstream, see FORK.md)"
 requires-python = ">=3.13"
 dependencies = [
     "aiohttp",

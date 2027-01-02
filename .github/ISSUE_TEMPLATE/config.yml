@@ -9,3 +9,6 @@ contact_links:
   - name: ⬇️ yt-dlp Issues
     url: https://github.com/yt-dlp/yt-dlp/issues
     about: Report issues related to video downloading, authentication, or site support
+  - name: 🐛 Upstream bugs & features (this fork: housekeeping only)
+    url: https://github.com/alexta69/metube/issues
+    about: MeTube bugs/features belong upstream; issues here are fork housekeeping/audit only (see FORK.md)

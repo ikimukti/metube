@@ -13,7 +13,7 @@ MeTube is a self-hosted web UI for [yt-dlp](https://github.com/yt-dlp/yt-dlp). P
 
 📖 **Guides, recipes and a troubleshooting FAQ live in the [wiki](https://github.com/alexta69/metube/wiki)** — many feature requests are already a recipe there, so check it before filing one.
 
-![screenshot1](https://github.com/alexta69/metube/raw/master/screenshot.gif?v=2)
+![MeTube web UI: URL box, download options, and queue sections](https://github.com/alexta69/metube/raw/master/screenshot.gif?v=2)
 
 ## Quick start
 
